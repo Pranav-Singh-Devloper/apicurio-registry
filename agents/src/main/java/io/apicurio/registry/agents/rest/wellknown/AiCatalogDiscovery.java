@@ -871,18 +871,24 @@ public class AiCatalogDiscovery {
 
     /**
      * Decodes an opaque ARD pagination token (base64 of the offset as a decimal string) into
-     * an offset. An empty/null token decodes to offset 0.
+     * an offset. An empty/null token decodes to offset 0. A token that is not base64, does not
+     * hold an integer, or holds a negative offset (which the registry never issues) is rejected.
      */
     private int decodePageToken(String pageToken) {
         if (StringUtil.isEmpty(pageToken)) {
             return 0;
         }
+        int offset;
         try {
             byte[] decoded = Base64.getDecoder().decode(pageToken);
-            return Integer.parseInt(new String(decoded, StandardCharsets.UTF_8));
+            offset = Integer.parseInt(new String(decoded, StandardCharsets.UTF_8));
         } catch (IllegalArgumentException e) {
             throw new BadRequestException("Invalid ARD pageToken");
         }
+        if (offset < 0) {
+            throw new BadRequestException("Invalid ARD pageToken");
+        }
+        return offset;
     }
 
     private String encodePageToken(int offset) {

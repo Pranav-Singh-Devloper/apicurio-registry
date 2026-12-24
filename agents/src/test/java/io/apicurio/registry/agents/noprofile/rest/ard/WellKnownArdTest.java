@@ -20,7 +20,9 @@ import org.eclipse.microprofile.config.ConfigProvider;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 
@@ -174,6 +176,22 @@ public class WellKnownArdTest extends AbstractResourceTestBase {
                 .body("results[0].type", equalTo("application/mcp-server-card+json"))
                 .body("results[0].identifier",
                         containsString(":" + groupId + ":" + toolId));
+    }
+
+    /** Base64 of {@code -1}: a well-formed token for an offset the registry never issues. */
+    private static final String NEGATIVE_PAGE_TOKEN =
+            Base64.getEncoder().encodeToString("-1".getBytes(StandardCharsets.UTF_8));
+
+    @Test
+    public void testArdSearchRejectsNegativePageToken() {
+        givenAtRoot()
+                .when()
+                .contentType(ContentType.JSON)
+                .body("{\"query\": {\"text\": \"a\"}, \"pageToken\": \"" + NEGATIVE_PAGE_TOKEN + "\"}")
+                .post("/.well-known/ard/search")
+                .then()
+                .statusCode(400)
+                .body("title", equalTo("Invalid ARD pageToken"));
     }
 
     @Test
@@ -336,6 +354,17 @@ public class WellKnownArdTest extends AbstractResourceTestBase {
                 .body("items.url",
                     not(hasItem(endsWith(groupId + "/" + toolId))))
                 .body("items.type", everyItem(equalTo("application/a2a-agent-card+json")));
+    }
+
+    @Test
+    public void testArdListAgentsRejectsNegativePageToken() {
+        givenAtRoot()
+                .when()
+                .queryParam("pageToken", NEGATIVE_PAGE_TOKEN)
+                .get("/.well-known/ard/agents")
+                .then()
+                .statusCode(400)
+                .body("title", equalTo("Invalid ARD pageToken"));
     }
 
     @Test
