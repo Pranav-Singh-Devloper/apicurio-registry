@@ -1053,6 +1053,41 @@ public class DataContractsResourceTest extends AbstractResourceTestBase {
                 .then().statusCode(400);
     }
 
+    // ========== #11567 record must be a JSON object ==========
+
+    @ParameterizedTest
+    @ValueSource(strings = { "\"abc\"", "[1, 2]", "5", "true" })
+    public void testExecuteEndpoint_RejectsRecordThatIsNotAnObject(String record) throws Exception {
+        String artifactId = "testExecute_RecordType-" + UUID.randomUUID();
+        createArtifact(GROUP, artifactId, ArtifactType.AVRO,
+                "{\"type\":\"record\",\"name\":\"R\",\"fields\":[{\"name\":\"x\",\"type\":\"int\"}]}",
+                ContentTypes.APPLICATION_JSON);
+
+        given().when().contentType(CT_JSON)
+                .pathParam("groupId", GROUP).pathParam("artifactId", artifactId)
+                .pathParam("versionExpression", "1")
+                .body("{\"mode\": \"WRITE\", \"record\": " + record + "}")
+                .post("/registry/v3/groups/{groupId}/artifacts/{artifactId}/versions/{versionExpression}/contract/execute")
+                .then().statusCode(400)
+                .body("title", equalTo("record must be a JSON object"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "\"abc\"", "[1, 2]", "5", "true" })
+    public void testMigrateEndpoint_RejectsRecordThatIsNotAnObject(String record) throws Exception {
+        String artifactId = "testMigrate_RecordType-" + UUID.randomUUID();
+        createArtifact(GROUP, artifactId, ArtifactType.AVRO,
+                "{\"type\":\"record\",\"name\":\"R\",\"fields\":[{\"name\":\"x\",\"type\":\"int\"}]}",
+                ContentTypes.APPLICATION_JSON);
+
+        given().when().contentType(CT_JSON)
+                .pathParam("groupId", GROUP).pathParam("artifactId", artifactId)
+                .body("{\"fromVersion\": \"1\", \"toVersion\": \"1\", \"record\": " + record + "}")
+                .post("/registry/v3/groups/{groupId}/artifacts/{artifactId}/contract/migrate")
+                .then().statusCode(400)
+                .body("title", equalTo("record must be a JSON object"));
+    }
+
     // ========== #7367 Compatibility Group Acceptance Criteria ==========
 
     @Test

@@ -3212,9 +3212,21 @@ public class GroupsResourceImpl extends AbstractResourceImpl implements GroupsRe
                 "stability", score.getStability())).build();
     }
 
+    /**
+     * The {@code record} of a contract execute or migrate request. It must be a JSON object; a
+     * JSON {@code null} is accepted as before and passed on as a {@code null} record.
+     */
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> recordOf(JsonNode json) {
+        JsonNode record = json.get(RECORD_FIELD);
+        if (!record.isObject() && !record.isNull()) {
+            throw new BadRequestException("record must be a JSON object");
+        }
+        return JSON_MAPPER.convertValue(record, Map.class);
+    }
+
     @Override
     @Authorized(style = AuthorizedStyle.GroupAndArtifact, level = AuthorizedLevel.Read)
-    @SuppressWarnings("unchecked")
     public Response executeContractRules(String groupId, String artifactId,
             String versionExpression, InputStream data) {
 
@@ -3233,8 +3245,7 @@ public class GroupsResourceImpl extends AbstractResourceImpl implements GroupsRe
         }
 
         String mode = json.get("mode").asText();
-        Map<String, Object> record = JSON_MAPPER.convertValue(
-                json.get(RECORD_FIELD), Map.class);
+        Map<String, Object> record = recordOf(json);
 
         String rawGroupId = new GroupId(groupId).getRawGroupIdWithNull();
         var gav = VersionExpressionParser.parse(
@@ -3293,7 +3304,6 @@ public class GroupsResourceImpl extends AbstractResourceImpl implements GroupsRe
     @Override
     @Audited
     @Authorized(style = AuthorizedStyle.GroupAndArtifact, level = AuthorizedLevel.Read)
-    @SuppressWarnings("unchecked")
     public Response migrateContractRecord(String groupId, String artifactId,
             InputStream data) {
 
@@ -3314,8 +3324,7 @@ public class GroupsResourceImpl extends AbstractResourceImpl implements GroupsRe
 
         String fromVersion = json.get("fromVersion").asText();
         String toVersion = json.get("toVersion").asText();
-        Map<String, Object> record = JSON_MAPPER.convertValue(
-                json.get(RECORD_FIELD), Map.class);
+        Map<String, Object> record = recordOf(json);
 
         String rawGroupId = new GroupId(groupId).getRawGroupIdWithNull();
 
